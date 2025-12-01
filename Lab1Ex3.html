@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Lab 3 - Drawing Tools</title>
+<style>
+    body {
+        background-color: #DDDDDD;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        user-select: none;
+    }
+    canvas {
+        background-color: white;
+        display: block;
+    }
+    #canvasholder {
+        border:2px solid black;
+        float: left;
+    }
+</style>
+<script>
+    "use strict";
+    var canvas, graphics;
+    var toolChoice = 0;
+    var colorChoice = 0;
+
+    function randomColorString() {
+        var r = Math.floor(256*Math.random());
+        var g = Math.floor(256*Math.random());
+        var b = Math.floor(256*Math.random());
+        return "rgb(" + r + "," + g + "," + b + ")";
+    }
+
+    function installMouseHandler() {
+        var dragging = false;
+        var startX, startY;
+        var prevX, prevY;
+
+        function doMouseDown(evt) {
+            if (evt.button != 0 || dragging) return;
+            let r = canvas.getBoundingClientRect();
+            let x = Math.round(evt.clientX - r.left);
+            let y = Math.round(evt.clientY - r.top);
+            dragging = true;
+            startX = prevX = x;
+            startY = prevY = y;
+            document.addEventListener("mousemove", doMouseMove, false);
+            document.addEventListener("mouseup", doMouseUp, false);
+            colorChoice = Number(document.getElementById("colorChoice").value);
+            toolChoice = Number(document.getElementById("toolChoice").value);
+        }
+
+        function doMouseMove(evt) {
+            if (!dragging) return;
+            let r = canvas.getBoundingClientRect();
+            let x = Math.round(evt.clientX - r.left);
+            let y = Math.round(evt.clientY - r.top);
+            if (colorChoice == 0) graphics.fillStyle = randomColorString();
+            else if (colorChoice == 1) graphics.fillStyle = "red";
+            else if (colorChoice == 2) graphics.fillStyle = "green";
+            else if (colorChoice == 3) graphics.fillStyle = "blue";
+            else if (colorChoice == 4) graphics.fillStyle = "purple";
+
+            switch (toolChoice) {
+                case 0: // Square
+                    if (Math.abs(x - prevX) + Math.abs(y - prevY) >= 3) {
+                        graphics.fillRect(x - 20, y - 20, 40, 40);
+                        graphics.strokeRect(x - 20, y - 20, 40, 40);
+                        prevX = x; prevY = y;
+                    }
+                    break;
+                case 1: // Star
+                    drawStar(x, y, 5, 20, 10);
+                    break;
+                case 2: // Curve
+                    graphics.beginPath();
+                    graphics.moveTo(prevX, prevY);
+                    graphics.lineTo(x, y);
+                    graphics.stroke();
+                    prevX = x; prevY = y;
+                    break;
+                case 3: // Circle from start
+                    let radius = Math.hypot(x - startX, y - startY);
+                    graphics.beginPath();
+                    graphics.arc(startX, startY, radius, 0, 2 * Math.PI);
+                    graphics.stroke();
+                    break;
+                case 4: // Erase
+                    graphics.fillStyle = "white";
+                    graphics.beginPath();
+                    graphics.arc(x, y, 20, 0, 2 * Math.PI);
+                    graphics.fill();
+                    break;
+            }
+        }
+
+        function doMouseUp(evt) {
+            if (!dragging) return;
+            dragging = false;
+            document.removeEventListener("mousemove", doMouseMove, false);
+            document.removeEventListener("mouseup", doMouseMove, false);
+        }
+
+        canvas.addEventListener("mousedown", doMouseDown, false);
+    }
+
+    function drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+        let rot = Math.PI / 2 * 3;
+        let x = cx;
+        let y = cy;
+        let step = Math.PI / spikes;
+
+        graphics.beginPath();
+        graphics.moveTo(cx, cy - outerRadius);
+        for (let i = 0; i < spikes; i++) {
+            x = cx + Math.cos(rot) * outerRadius;
+            y = cy + Math.sin(rot) * outerRadius;
+            graphics.lineTo(x, y);
+            rot += step;
+
+            x = cx + Math.cos(rot) * innerRadius;
+            y = cy + Math.sin(rot) * innerRadius;
+            graphics.lineTo(x, y);
+            rot += step;
+        }
+        graphics.lineTo(cx, cy - outerRadius);
+        graphics.closePath();
+        graphics.fill();
+        graphics.stroke();
+    }
+
+    function doClear() {
+        graphics.fillStyle = "white";
+        graphics.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function init() {
+        canvas = document.getElementById("canvas");
+        graphics = canvas.getContext("2d");
+        graphics.fillStyle = "white";
+        graphics.fillRect(0, 0, canvas.width, canvas.height);
+        installMouseHandler();
+        document.getElementById("clearButton").onclick = doClear;
+    }
+</script>
+</head>
+<body onload="init()">
+<h2>Lab 3: Interactive Drawing Tools</h2>
+
+<p><b>Color:</b>
+    <select id="colorChoice">
+        <option value="0">Random</option>
+        <option value="1">Red</option>
+        <option value="2">Green</option>
+        <option value="3">Blue</option>
+        <option value="4">Purple</option>
+    </select>
+</p>
+
+<p><b>Tool:</b>
+    <select id="toolChoice">
+        <option value="0">Square</option>
+        <option value="1">Star</option>
+        <option value="2">Curve</option>
+        <option value="3">Circle from Start</option>
+        <option value="4">Erase</option>
+    </select>
+</p>
+
+<p><button id="clearButton">Clear</button></p>
+
+<div id="canvasholder">
+<canvas id="canvas" width="800" height="600">
+Canvas not supported.
+</canvas>
+</div>
+
+</body>
+</html>
